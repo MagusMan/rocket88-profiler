@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+*.elf
+*.R88
+*.vvp
+*.ppm
+*.bin
+machine-profiled.c
+r88-cycle-profile
+profile-replay.*
+rocket88-profile-replay.*
+r88-rtl-replay.*
+legend-check.*
+hardware-check.*

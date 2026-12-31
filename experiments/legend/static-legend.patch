@@ -1,0 +1,17 @@
+--- starfall.c
++++ starfall-once.c
+@@ -396,8 +396,14 @@
+ 	text_print("  WAVE ");
+ 	text_dec8((uint8_t)(1 + kills / 8));
+ 	text_print("       ");
++#if STARFALL_BENCHMARK
++	if (frame_number == 1) {
++#endif
+ 	text_at(0, 29);
+ 	text_print("ARROWS/WASD MOVE   SPACE/A FIRE");
++#if STARFALL_BENCHMARK
++	}
++#endif
+ }
+ 
+ #if !STARFALL_BENCHMARK

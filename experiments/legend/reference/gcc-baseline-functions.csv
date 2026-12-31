@@ -1,0 +1,22 @@
+symbol_or_region,mapping,instructions_or_entries,microsteps,cpu_cycles,percent,read_penalty_master_clocks
+text_putc,inferred next entry,4227074,21909176,10954588.0,46.6458,23712846
+main,exact,2251558,14450186,7225093.0,30.7652,18321528
+div16,inferred next entry,685904,4318312,2159156.0,9.1939,5762169
+text_print,inferred next entry,321024,1921024,960512.0,4.0900,1837056
+spr_set,inferred next entry,231400,1459600,729800.0,3.1076,1602000
+_spr_xy,inferred next entry,186900,1032400,516200.0,2.1980,1148100
+_spr_ptr,inferred next entry,118272,473088,236544.0,1.0072,483840
+key_held,inferred next entry,75264,405504,202752.0,0.8633,442368
+text_dec16w,inferred next entry,54308,309072,154536.0,0.6580,336306
+spr_hide,inferred next entry,37040,218536,109268.0,0.4653,235204
+_bitmask,inferred next entry,51840,207360,103680.0,0.4415,235008
+_sdk_irq,inferred next entry,25957,170648,85324.0,0.3633,184269
+mul8,inferred next entry,5540,33944,16972.0,0.0723,46062
+text_at,inferred next entry,3072,20480,10240.0,0.0436,27648
+sdk_rand,inferred next entry,1702,10064,5032.0,0.0214,11988
+text_dec8,inferred next entry,2048,8192,4096.0,0.0174,6144
+text_set_color,inferred next entry,1536,8192,4096.0,0.0174,12288
+text_dec16,inferred next entry,1536,6144,3072.0,0.0131,4608
+rand_below,inferred next entry,592,3848,1924.0,0.0082,3996
+IRQ,special,257,3084,1542.0,0.0066,1542
+benchmark_read_cycles,exact,51,380,190.0,0.0008,483

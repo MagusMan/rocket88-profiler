@@ -1,0 +1,77 @@
+--- starfall.c
++++ starfall-hw.c
+@@ -396,8 +396,14 @@
+ 	text_print("  WAVE ");
+ 	text_dec8((uint8_t)(1 + kills / 8));
+ 	text_print("       ");
++#if HARDWARE_LEGEND_ONCE
++	if (frame_number == 1) {
++#endif
+ 	text_at(0, 29);
+ 	text_print("ARROWS/WASD MOVE   SPACE/A FIRE");
++#if HARDWARE_LEGEND_ONCE
++	}
++#endif
+ }
+ 
+ #if !STARFALL_BENCHMARK
+@@ -487,14 +493,24 @@
+ 	return checksum;
+ }
+ 
+-static int run_benchmark(void)
++static uint16_t hardware_frames(void)
+ {
+-	uint16_t iteration;
+-	uint32_t start, end;
++    uint8_t low = MR_IO8(FRAME_L);
++    uint8_t high = MR_IO8(FRAME_H);
++    return (uint16_t)low | ((uint16_t)high << 8);
++}
+ 
++static int run_benchmark(void)
++{
++    uint16_t iteration;
++    uint16_t start, end;
++    uint32_t checksum;
++    /* Same RNG state as emulator startup with --fixed-random 1. */
++    seed = 0x0101;
+ 	initialize_game();
+ 	start_game();
+-	start = benchmark_read_cycles();
++    wait_frame();
++    start = hardware_frames();
+ 	for (iteration = 0; iteration < STARFALL_BENCHMARK_FRAMES;
+ 	     iteration++) {
+ 		frame_number++;
+@@ -503,11 +519,25 @@
+ 		draw_scene();
+ 		draw_hud();
+ 	}
+-	end = benchmark_read_cycles();
+-	benchmark_report("Starfall game benchmark",
+-			 (uint16_t)STARFALL_BENCHMARK_FRAMES,
+-			 start, end, benchmark_checksum());
+-	return 0;
++    end = hardware_frames();
++    checksum = benchmark_checksum();
++    sprites_off();
++    text_clear();
++    text_at(0, 0);
++    text_set_color(15);
++#if HARDWARE_LEGEND_ONCE
++    printf("CLANG HW: LEGEND ONCE\n");
++#else
++    printf("CLANG HW: BASELINE\n");
++#endif
++    printf("SYS: %u VER: %u\n", (unsigned int)MR_IO8(SYS_ID), (unsigned int)MR_IO8(SYS_VER));
++    printf("ITERATIONS: %u\n", (unsigned int)STARFALL_BENCHMARK_FRAMES);
++    printf("CHECKSUM: %lu\n", (unsigned long)checksum);
++    printf("ELAPSED FRAMES: %u\n", (unsigned int)(uint16_t)(end-start));
++    printf("EXPECTED: 848188457\n");
++    printf("TIMING IS FRAME COUNT, NOT CYCLES.\n");
++    printf("PHOTO THIS SCREEN. RELOAD TO REPEAT.\n");
++    for (;;) wait_frame();
+ }
+ #endif
+ 

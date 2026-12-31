@@ -1,0 +1,5 @@
+Starfall game benchmark
+Iterations: 512
+Checksum: 848188457
+CPU cycles: 23484617
+Cycles/iteration: 45868

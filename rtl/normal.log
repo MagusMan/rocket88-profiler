@@ -1,0 +1,20 @@
+--- stack pointer loads
+--- loads, stores, compares, push/pull
+--- exchange, 16-bit inc/dec, DD indirect
+--- addition
+--- subtraction
+--- increment, decrement, negate
+--- shifts and rotates
+--- logic
+--- overflow (V) and LDA P
+--- flags and PHP/PLP
+--- jumps
+--- subroutines
+--- BRK / RTI
+--- HLT, IRQ, NMI
+HW_ENTRY vector=fa enabled_steps=10
+HW_ENTRY vector=fc enabled_steps=10
+--- undocumented NOPs
+--- RST and RESET pin
+PASS: all 287 checks passed
+tb_irq_count.v:628: $finish called at 30380 (1s)
