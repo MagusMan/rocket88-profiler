@@ -12,7 +12,7 @@ Linux x86-64; requires Git, curl, Python 3, GCC, binutils (readelf), patch, unzi
 bash replay.sh
 ```
 
-Downloads pinned upstream releases (about 90 MB compressed), verifies their SHA-256 hashes, clones the exact emulator revision, builds a standalone headless profiler, then replays the baseline, tiny ISA-derived fixtures, and the legend experiment. A fresh, isolated directory is created; the upstream sources are left unchanged. Results are compared against recorded reference CSVs and logs. The 512 text-tilemap snapshots are regenerated and compared byte-for-byte across variants, with their recorded SHA-256 verified. The checked-in reference data are intentional; no ROMs, executables or toolchain bundles are committed.
+Downloads pinned upstream releases (about 90 MB compressed), verifies their SHA-256 hashes, clones the exact emulator revision, builds a standalone headless profiler, then replays the baseline, tiny ISA-derived fixtures, address-region tests, unmodified Klondike and hires profiles, and the legend experiment. A fresh, isolated directory is created; the upstream sources are left unchanged. Results are compared against recorded reference CSVs and logs. The 512 text-tilemap snapshots are regenerated and compared byte-for-byte across variants, with their recorded SHA-256 verified. The checked-in reference data are intentional; no ROMs, executables or toolchain bundles are committed.
 
 For offline use with the same downloaded packages, set `R88_ARTIFACT_DIR` to an absolute directory containing `gcc.tar.xz`, `clang.tar.xz`, and `beta5.zip` (the same pinned assets in `profiler/replay.sh`). The replay still needs a Git clone of the pinned emulator. The cache files are checked before use.
 
@@ -27,16 +27,26 @@ bash rtl/replay.sh
 - [Example report](profiler/report.html): original static comparison of GCC and Clang build profiles. Open the file locally in a browser.
 - [Profiler source](profiler/runner.c), [instrumentation builder](profiler/build.py), [ELF symbol aggregation](profiler/report.py).
 - [Recorded function costs](profiler/results/gcc-functions.csv) (GCC) and [Clang](profiler/results/clang-functions.csv), plus per-address CSVs and outputs.
+- [Address-region mode (v0.2 candidate)](docs/address-regions.md): profile an existing ROM without source edits or semihost markers.
 - [Validation and limitations](docs/validation.md), with hardware measurements kept separate from emulator cycles.
 - [Hardware ROM build](hardware/README.md), using the unmodified official Beta 5 core; the physical experiment measures elapsed video frames, not profiled instruction cycles.
 
 ## What the prototype measures
 
-The runner adds a small hook to a generated copy of upstream `emu/machine.c`. Each instruction's pre-step MMU-mapped physical PC, microsteps and read penalties are recorded. Hardware interrupt entry is counted separately. The sum of microsteps is checked against the emulator counter; the timed section is delimited by the first and second reads of the semihost cycle-counter low byte ($FEF4). The matching unstripped ELF maps physical addresses to flat ROM function regions. Sized symbols have exact linked ranges; zero-sized labels use inferred ranges. Overlaps are explicitly identified.
+The runner adds a small hook to a generated copy of upstream `emu/machine.c`. Each instruction's pre-step MMU-mapped physical PC, microsteps and read penalties are recorded. Hardware interrupt entry is counted separately. The sum of microsteps is checked against the emulator counter; the timed section is delimited by externally selected physical instruction addresses, or in legacy mode by the first and second reads of the semihost cycle-counter low byte ($FEF4). The matching unstripped ELF maps physical addresses to flat ROM function regions. Sized symbols have exact linked ranges; zero-sized labels use inferred ranges. Overlaps are explicitly identified.
 
 Nominal CPU cycles = microsteps / 2. Read penalties are accumulated separately in master clocks. These counts are not elapsed board clocks, wall time, hardware cycles, or inclusive call-stack time.
 
-For an existing checkout of the **exact pinned** emulator and flat ROM that starts/ends a benchmark using two semihost latches:
+For an existing checkout of the **exact pinned** emulator, you can profile an unmodified ROM directly. Example with the official Klondike ROM and addresses recovered from its byte-identical assembler listing:
+
+```bash
+python3 profiler/build.py /path/to/misterocket/emu
+profiler/r88-cycle-profile klondike.R88 init.csv --start 0x0003 --stop 0x0031
+```
+
+The first executed start PC is included; the first subsequently executable stop PC is excluded, even when a pending IRQ/NMI preempts it. No semihosting by default; no program exit required. Missing boundaries are a reported failure and do not overwrite the CSV. See [address region semantics and tests](docs/address-regions.md).
+
+The original legacy semihost mode remains available for a flat ROM with two timing latches and a successful semihost exit:
 
 ```bash
 python3 profiler/build.py /path/to/misterocket/emu
@@ -44,7 +54,7 @@ profiler/r88-cycle-profile program.R88 profile.csv
 python3 profiler/report.py program.elf profile.csv --out functions.csv
 ```
 
-Use the matching ELF (not a differently linked build). Runner requires a successful semihost exit within the frame limit, exactly two markers and fully reconciled totals; missing markers or failures do not produce a verified profile. The build writes the instrumented source and binary beside the build script. This is a v0.1 prototype, **not yet a profiler for arbitrary unmodified ROMs**.
+Use the matching ELF (not a differently linked build). The legacy runner requires a successful semihost exit within the frame limit, exactly two markers and fully reconciled totals. The build writes the instrumented source and binary beside the build script. Address regions work without modifying the ROM; per-address attribution is still limited to the first 64 KiB of physical space (other code is counted in OTHER), and input-gated or disk-gated paths need further support.
 
 ## Example: Starfall benchmark
 
@@ -61,9 +71,9 @@ On a SuperStation One running official Beta 5, the separate frame-timed hardware
 
 ## Next milestone
 
-1. Configurable physical-PC start/stop regions, with explicit boundaries based on actual executed instructions and tests for interruptions and missing boundaries.
-2. Validate with an unrelated ROM, then support symbol-selected regions.
-3. Improve report generation and symbol/source mapping; later consider full banked-code support and call-stack profiling.
+1. **Completed in v0.2 development candidate:** configurable physical-PC start/stop regions, 22 region-boundary tests including IRQ/NMI, and verified address profiles using unmodified Klondike and hires.
+2. Support symbol or assembler-listing selected regions, and eventually repeated windows / headless inputs.
+3. Improve report generation and source mapping; later consider full banked-code attribution and call-stack profiling.
 
 The bare-core RTL interrupt-entry check also exposed an unresolved emulator/RTL accounting difference. It is documented separately instead of silently changing counts; no hardware interrupt cycle measurement is claimed.
 

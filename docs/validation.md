@@ -1,4 +1,6 @@
-# Validation notes
+# Original v0.1 validation notes
+
+This document records the v0.1 semihost milestone and physical benchmark checks. For the newer externally selected region mode and stock-ROM validation, see [address-regions.md](address-regions.md).
 
 ## Scope and provenance
 

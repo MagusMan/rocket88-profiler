@@ -8,7 +8,7 @@ def replace_once(old, new):
     if source.count(old) != 1:
         raise ValueError(f"Source mismatch: {old}")
     source = source.replace(old, new, 1)
-replace_once('#include "gdbstub.h"', '#include "gdbstub.h"\nextern void prof_latch(uint64_t steps);\nextern void prof_step(uint32_t address, int steps, int penalty);')
+replace_once('#include "gdbstub.h"', '#include "gdbstub.h"\nextern void prof_latch(uint64_t steps);\nextern void prof_step(uint32_t address, int steps, int penalty);\nextern int prof_boundary(uint32_t address, uint64_t steps, uint64_t clocks);')
 replace_once('cycles = (uint32_t)(m->steps / 2);',
              'prof_latch(m->steps);\n\t\tcycles = (uint32_t)(m->steps / 2);')
 replace_once('steps = r88_step(&m->cpu);', '''/* Attribute interrupt entry apart from instructions. Capture mapping before the instruction. */
@@ -17,6 +17,12 @@ replace_once('steps = r88_step(&m->cpu);', '''/* Attribute interrupt entry apart
                             (!m->cpu.hold || m->cpu.halted);
             uint32_t addr = irq_entry ? UINT32_MAX : (pc >> 8 == 0xFE ?
                 UINT32_MAX - 1 : (uint32_t)m->page[pc >> 13] * 0x2000u + (pc & 0x1FFFu));
+            /* r88_step returns 0 on an idle HLT. A pending accepted IRQ/NMI
+             * also does not execute the instruction at the current PC.
+             * Only a real instruction boundary can select a region. */
+            int idle_hlt = m->cpu.halted && !m->cpu.irq && !m->cpu.nmi;
+            if (!irq_entry && !idle_hlt && prof_boundary(addr, m->steps, m->t))
+                return 0; /* selected stop: do not fetch or execute it */
             steps = r88_step(&m->cpu);
             if (steps) prof_step(addr, steps, m->penalty);''')
 generated = out / 'machine-profiled.c'

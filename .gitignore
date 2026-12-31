@@ -12,3 +12,6 @@ rocket88-profile-replay.*
 r88-rtl-replay.*
 legend-check.*
 hardware-check.*
+
+address-fixtures.*
+stock-rom.*
