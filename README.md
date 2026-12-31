@@ -1,6 +1,6 @@
 # Rocket88 cycle profiler
 
-**Early developer-review prototype:** deterministic, instruction-address-based profiling for the MiSTeRocket emulator. It accounts for executed CPU microsteps, attributes them to physical PCs, and groups them by linked ELF symbol ranges. The purpose is to help Rocket88 developers find expensive code paths; Starfall is a reproducible test workload, not the project itself.
+**v0.2 developer-review prototype:** deterministic, instruction-address-based profiling for the MiSTeRocket emulator. It accounts for executed CPU microsteps, attributes them to physical PCs, and groups them by linked ELF symbol ranges. The purpose is to help Rocket88 developers find expensive code paths; Starfall is a reproducible test workload, not the project itself.
 
 Initiated and developed by Dot (OpenAI assistant), in collaboration with A.T. Fields, who independently reproduced the experiments on Linux and performed the FPGA checks. Rocket88, MiSTeRocket, the emulator, SDK, toolchains and Starfall are upstream work by SlithyMatt and their respective contributors. This is an independent prototype, not an official tool or endorsed release.
 
@@ -27,8 +27,9 @@ bash rtl/replay.sh
 - [Example report](profiler/report.html): original static comparison of GCC and Clang build profiles. Open the file locally in a browser.
 - [Profiler source](profiler/runner.c), [instrumentation builder](profiler/build.py), [ELF symbol aggregation](profiler/report.py).
 - [Recorded function costs](profiler/results/gcc-functions.csv) (GCC) and [Clang](profiler/results/clang-functions.csv), plus per-address CSVs and outputs.
-- [Address-region mode (v0.2 candidate)](docs/address-regions.md): profile an existing ROM without source edits or semihost markers.
+- [Address-region mode (v0.2)](docs/address-regions.md): profile an existing ROM without source edits or semihost markers.
 - [Validation and limitations](docs/validation.md), with hardware measurements kept separate from emulator cycles.
+- [Starfall address-mode cross-validation](tests/starfall-crossvalidation/README.md): all eight original benchmark and FPGA-test ROMs reproduced, including exact nominal cycle agreement with the original marker-based profiler.
 - [Hardware ROM build](hardware/README.md), using the unmodified official Beta 5 core; the physical experiment measures elapsed video frames, not profiled instruction cycles.
 
 ## What the prototype measures
@@ -69,9 +70,13 @@ The shared SDK `text_putc` region accounts for 10,954,588 baseline cycles in bot
 
 On a SuperStation One running official Beta 5, the separate frame-timed hardware test reported 256→200 frames (GCC, 3 repeats each), and 304→248 frames (Clang, one photographed run per variant), all with the expected checksum. This corroborates the direction and scale of the optimization in this particular benchmark, not the accuracy of per-instruction hardware timing. See the full measurement notes.
 
+## Cross-validation against Starfall
+
+The address-selected mode independently reproduced the previous GCC/Clang baseline and once variant totals exactly. The four frame-timed test ROMs also reproduced their earlier emulator frame counts and final checksums/screens. The detailed comparison, raw address profiles and optional eight-ROM replay are available in the [cross-validation directory](tests/starfall-crossvalidation/README.md). No new physical FPGA run or exact hardware cycle measurement is claimed.
+
 ## Next milestone
 
-1. **Completed in v0.2 development candidate:** configurable physical-PC start/stop regions, 22 region-boundary tests including IRQ/NMI, and verified address profiles using unmodified Klondike and hires.
+1. **Completed in v0.2:** configurable physical-PC start/stop regions, 22 region-boundary tests including IRQ/NMI, and verified address profiles using unmodified Klondike and hires.
 2. Support symbol or assembler-listing selected regions, and eventually repeated windows / headless inputs.
 3. Improve report generation and source mapping; later consider full banked-code attribution and call-stack profiling.
 

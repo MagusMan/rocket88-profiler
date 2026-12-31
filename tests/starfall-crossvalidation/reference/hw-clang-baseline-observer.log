@@ -1,0 +1,5 @@
+observed_start_frame=1
+observed_stop_frame=304
+region=complete start=0x00000c30 stop=0x00002741 frame_calls=305
+start_steps=87522 end_steps=55564762 timed_steps=55477240 all_steps=55564762 emulator_steps=55564762
+timed_read_penalty_master_clocks=65699359 timed_work_master_clocks=509517279 elapsed_master_clocks=509517279

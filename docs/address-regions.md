@@ -1,4 +1,4 @@
-# Address-selected profiling (v0.2 development candidate)
+# Address-selected profiling (v0.2)
 
 The developer can now profile an unmodified ROM without adding benchmark instructions or semihost exits. This is an emulator-only timing mode; it does not modify the stock ROM or original emulator checkout. It was tested on the Beta 5 emulator and is deliberately separate from the existing semihost replay path.
 
@@ -48,3 +48,5 @@ The replay uses the official stock ROM directly, checks this binary hash and com
 **Second stock ROM: hires** (original 640×480, 16-color picture demo from Beta 5). The pinned assembly source reassembled byte-identically (SHA-256 `39626a14e86632f107beaf40615655b48e8fb3434a51cc32f4906869185c8453`). Its listing locates `main` at $0003 and the final RTS at $008A. The selected interval 0x0003→0x008A measures 108,221 nominal cycles, 1,975,040 elapsed model master clocks (equal to work clocks here), one interrupt entry. This exercises graphics initialization, palette, and physical copy paths without requiring guest markers or terminating the ROM. Two runs matched the recorded profile CSV and log byte-for-byte. See the stock-reference directory.
 
 **Legacy regression:** the full original replay is retained; it compares the GCC and Clang baseline profiles and outputs, four original semihost fixtures, legend optimization outputs and 512 text tilemaps against the published reference data. New tests are included in the top-level replay script.
+
+**Additional independent cross-validation:** [All eight previous Starfall ROMs](../tests/starfall-crossvalidation/README.md) reproduced the earlier baseline/optimized cycle counts, frame counts and display checks.

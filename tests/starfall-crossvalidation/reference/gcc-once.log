@@ -1,0 +1,3 @@
+region=complete start=0x00000610 stop=0x000010e6 frame_calls=202
+start_steps=149460 end_steps=36767996 timed_steps=36618536 all_steps=36767996 emulator_steps=36767996
+timed_read_penalty_master_clocks=43328359 timed_work_master_clocks=336276647 elapsed_master_clocks=336276647
