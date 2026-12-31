@@ -8,4 +8,5 @@ address,all_hits,all_steps,all_penalty,timed_hits,timed_steps,timed_penalty
 0x000f,1,8,9,0,0,0
 0x0012,1,4,3,0,0,0
 0x0013,1,8,9,0,0,0
-OTHER,2,6,12,2,6,12
+0x10000,1,2,3,1,2,3
+0x10001,1,4,9,1,4,9

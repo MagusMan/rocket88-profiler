@@ -12,7 +12,7 @@ Linux x86-64; requires Git, curl, Python 3, GCC, binutils (readelf), patch, unzi
 bash replay.sh
 ```
 
-Downloads pinned upstream releases (about 90 MB compressed), verifies their SHA-256 hashes, clones the exact emulator revision, builds a standalone headless profiler, then replays the baseline, tiny ISA-derived fixtures, address-region tests, unmodified Klondike and hires profiles, and the legend experiment. A fresh, isolated directory is created; the upstream sources are left unchanged. Results are compared against recorded reference CSVs and logs. The 512 text-tilemap snapshots are regenerated and compared byte-for-byte across variants, with their recorded SHA-256 verified. The checked-in reference data are intentional; no ROMs, executables or toolchain bundles are committed.
+Downloads pinned upstream releases (about 90 MB compressed), verifies their SHA-256 hashes, clones the exact emulator revision, builds a standalone headless profiler, then replays the baseline, tiny ISA-derived fixtures, address-region and banked-code tests, unmodified Klondike and hires profiles, and the legend experiment. A fresh, isolated directory is created; the upstream sources are left unchanged. Results are compared against recorded reference CSVs and logs. The 512 text-tilemap snapshots are regenerated and compared byte-for-byte across variants, with their recorded SHA-256 verified. The checked-in reference data are intentional; no ROMs, executables or toolchain bundles are committed.
 
 For offline use with the same downloaded packages, set `R88_ARTIFACT_DIR` to an absolute directory containing `gcc.tar.xz`, `clang.tar.xz`, and `beta5.zip` (the same pinned assets in `profiler/replay.sh`). The replay still needs a Git clone of the pinned emulator. The cache files are checked before use.
 
@@ -55,7 +55,7 @@ profiler/r88-cycle-profile program.R88 profile.csv
 python3 profiler/report.py program.elf profile.csv --out functions.csv
 ```
 
-Use the matching ELF (not a differently linked build). The legacy runner requires a successful semihost exit within the frame limit, exactly two markers and fully reconciled totals. The build writes the instrumented source and binary beside the build script. Address regions work without modifying the ROM; per-address attribution is still limited to the first 64 KiB of physical space (other code is counted in OTHER), and input-gated or disk-gated paths need further support.
+Use the matching ELF (not a differently linked build). Banked ELFs are supported: functions are reported by the physical address of their bank. The legacy runner requires a successful semihost exit within the frame limit, exactly two markers and fully reconciled totals. The build writes the instrumented source and binary beside the build script. Address regions work without modifying the ROM. Per-address attribution covers all of SDRAM, so [banked code](docs/address-regions.md#banked-code) is counted per bank; input-gated or disk-gated paths need further support.
 
 ## Example: Starfall benchmark
 
@@ -78,7 +78,7 @@ The address-selected mode independently reproduced the previous GCC/Clang baseli
 
 1. **Completed in v0.2:** configurable physical-PC start/stop regions, 22 region-boundary tests including IRQ/NMI, and verified address profiles using unmodified Klondike and hires.
 2. Support symbol or assembler-listing selected regions, and eventually repeated windows / headless inputs.
-3. Improve report generation and source mapping; later consider full banked-code attribution and call-stack profiling.
+3. Improve report generation and source mapping; later consider call-stack profiling.
 
 The bare-core RTL interrupt-entry check also exposed an unresolved emulator/RTL accounting difference. It is documented separately instead of silently changing counts; no hardware interrupt cycle measurement is claimed.
 

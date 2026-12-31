@@ -123,7 +123,8 @@ profile("masked_irq_wake_start", masked, 0x17, 0x18, {"0x0017":(1,1)},
         all_hits={"IRQ":0})
 profile("physical_mmu2", maps[2], 0x4000, 0x4001, {"0x4000":(1,1)},
         all_hits={"0x4001":0})
-profile("physical_mmu8", maps[8], 0x10000, 0x10001, {"OTHER":(1,1)}, all_hits={"OTHER":1})
+profile("physical_mmu8", maps[8], 0x10000, 0x10001, {"0x10000":(1,1)},
+        all_hits={"0x10001":0})
 profile("stop_has_side_effect", stop_effect, 4, 6, {"0x0004":(1,2)},
         all_hits={"0x0006":0}, extras=("--semihost",))
 

@@ -31,6 +31,8 @@ The hardware-test ROMs differ from the original semihost benchmark binaries (see
 
 ## Reproduce
 
+`crosscheck.py` checks the hashes of the v0.2 `runner.c` and `build.py`, so run it with a checkout of that version. Later runners are covered by the top-level replay.
+
 Check out this repository and run its full `bash replay.sh`. Then from a writable directory, point this packet's validation script at the extracted v0.2 source tree and the completed replay's final Workspace line (the folder containing gcc.elf, clang.elf and their toolchains):
 
 ```bash

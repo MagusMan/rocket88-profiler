@@ -1,24 +1,26 @@
 /* Headless Rocket88 cycle profiler. Legacy mode uses two semihost latches.
  * Address mode profiles an inclusive start, exclusive stop physical PC.
- * Attribution is still flat physical addresses < 64 KiB; higher addresses
- * and I/O are retained in OTHER, hardware interrupt entry in IRQ.
+ * Attribution is by physical address anywhere in SDRAM, so banked code is
+ * counted per bank. I/O and unbacked addresses are retained in OTHER,
+ * hardware interrupt entry in IRQ.
  */
 #include "machine.h"
 #include <errno.h>
 #include <inttypes.h>
 #include <stdlib.h>
 #include <string.h>
-#define FLAT 65536u
-#define IRQ FLAT
-#define OTHER (FLAT+1)
-#define BUCKETS (FLAT+2)
+/* Counters are allocated per 8 KiB physical page, on first execution. */
+#define PAGE_SIZE 0x2000u
+#define PAGES (SDRAM_SIZE / PAGE_SIZE)
 /* The machine's 16-bit MMU page number times 8 KiB, plus page offset. */
 #define MAX_PHYS 0x1fffffffu
 #define DEFAULT_REGION_FRAMES 300u
 #define MAX_FRAMES 1000000u
 
 typedef struct {uint64_t hits, steps, penalty;} stat_t;
-static stat_t all[BUCKETS], timed[BUCKETS];
+typedef struct {stat_t all, timed;} counter_t;
+static counter_t *pages[PAGES], irq, other;
+static uint64_t total_steps, timed_steps, timed_penalty;
 static unsigned marks;
 static int region_mode;
 static uint32_t start_address, stop_address;
@@ -55,9 +57,25 @@ static void add(stat_t *p, int steps, int penalty) {
 }
 
 void prof_step(uint32_t addr, int steps, int penalty) {
-    unsigned i = addr < FLAT ? addr : addr == UINT32_MAX ? IRQ : OTHER;
-    add(&all[i], steps, penalty);
-    if (marks == 1) add(&timed[i], steps, penalty);
+    counter_t *c = addr == UINT32_MAX ? &irq : &other;
+    if (addr < SDRAM_SIZE) {
+        counter_t **page = &pages[addr / PAGE_SIZE];
+        if (!*page && !(*page = calloc(PAGE_SIZE, sizeof **page))) {perror("counters");exit(2);}
+        c = *page + addr % PAGE_SIZE;
+    }
+    add(&c->all, steps, penalty);
+    total_steps += (uint64_t)steps;
+    if (marks == 1) {
+        add(&c->timed, steps, penalty);
+        timed_steps += (uint64_t)steps;
+        timed_penalty += (uint64_t)penalty;
+    }
+}
+
+static void print_row(FILE *f, const char *label, const counter_t *c) {
+    if (!c->all.hits) return;
+    fprintf(f,"%s,%" PRIu64 ",%" PRIu64 ",%" PRIu64 ",%" PRIu64 ",%" PRIu64 ",%" PRIu64 "\n",
+        label,c->all.hits,c->all.steps,c->all.penalty,c->timed.hits,c->timed.steps,c->timed.penalty);
 }
 
 /* Addresses and counts accept decimal or hexadecimal with 0x prefix.
@@ -119,8 +137,7 @@ int main(int argc, char **argv) {
         if (!mr_run_frame(&M) && region_mode) break;
     }
     int rc=M.sh_exit;
-    uint64_t tot=0, bench=0, penalty=0;
-    for (unsigned i=0;i<BUCKETS;i++) {tot+=all[i].steps;bench+=timed[i].steps;penalty+=timed[i].penalty;}
+    uint64_t tot=total_steps, bench=timed_steps, penalty=timed_penalty;
 
     if (region_mode) {
         const char *state=marks==0 ? "start_not_reached" : marks==1 ? "stop_not_reached" : "complete";
@@ -149,13 +166,16 @@ int main(int argc, char **argv) {
 
     FILE *f=fopen(argv[2],"w");if (!f) {perror("output");mr_free(&M);return 2;}
     fprintf(f,"address,all_hits,all_steps,all_penalty,timed_hits,timed_steps,timed_penalty\n");
-    for (unsigned i=0;i<BUCKETS;i++) if (all[i].hits) {
-        if (i==IRQ) fprintf(f,"IRQ");
-        else if (i==OTHER) fprintf(f,"OTHER");
-        else fprintf(f,"0x%04x",i);
-        fprintf(f,",%" PRIu64 ",%" PRIu64 ",%" PRIu64 ",%" PRIu64 ",%" PRIu64 ",%" PRIu64 "\n",
-          all[i].hits,all[i].steps,all[i].penalty,timed[i].hits,timed[i].steps,timed[i].penalty);
+    for (unsigned p=0;p<PAGES;p++) {
+        if (!pages[p]) continue;
+        for (unsigned i=0;i<PAGE_SIZE;i++) {
+            char label[16];
+            snprintf(label,sizeof label,"0x%04x",p*PAGE_SIZE+i);
+            print_row(f,label,&pages[p][i]);
+        }
     }
+    print_row(f,"IRQ",&irq);
+    print_row(f,"OTHER",&other);
     int bad = ferror(f);if (fclose(f))bad=1;
     mr_free(&M);return bad?2:0;
 }

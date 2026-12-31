@@ -17,7 +17,7 @@ This package is a source-only review candidate reorganized from those validated 
 | MMU slot 1 remapped to physical page 8 | 18 | 18 |
 | Timer NMI wakes HLT, handler disables timer and returns | 28 per CPU docs; 29 per emulator model | 29 |
 
-The first three fixtures verify exclusive instruction-address attribution; the MMU page-8 case retains two instructions/three cycles in OTHER (not falsely assigned to flat ROM). The NMI fixture verifies the emulator's own accounting, not independent cycle accuracy for interrupts. See [RTL experiment](../rtl/README.md).
+The first three fixtures verify exclusive instruction-address attribution; the MMU page-8 case attributes two instructions/three cycles to physical 0x10000–0x10001 (v0.1 counted them in OTHER). The NMI fixture verifies the emulator's own accounting, not independent cycle accuracy for interrupts. See [RTL experiment](../rtl/README.md).
 
 ## Starfall controls legend
 
@@ -48,7 +48,7 @@ The pinned bare CPU RTL testbench counts ten enabled steps for IRQ and NMI entry
 
 ## Limits
 
-- Flat physical ROM addresses below 64 KiB, other addresses bucketed. No banked ELF mappings, self-modifying/dynamically loaded code support, or DWARF, instruction decode, inclusive call stacks.
+- Attribution is by physical SDRAM address, including banked ROM code; I/O and unbacked addresses are bucketed. No self-modifying/dynamically loaded code support, or DWARF, instruction decode, inclusive call stacks.
 - Symbol attribution is by linked range; inlined work may reside under another function, and zero-sized assembly labels have inferred boundaries.
 - Runner currently needs exactly two semihost cycle-counter reads and a successful program exit; no general arbitrary-ROM timing mode yet.
 - Emulator nominal CPU cycles and separate penalties are not real board elapsed time.

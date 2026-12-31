@@ -19,14 +19,28 @@ Use numeric physical MMU addresses, in decimal or 0x-prefixed hexadecimal. The s
 - Optional `--fixed-random BYTE` supports reproducible test ROMs; by default use the emulator's free-running random source. Legacy positional invocation is unchanged, with the original fixed seed and semihost behavior.
 - Both boundaries must be reached with fully reconciled counters. Missing start/stop, invalid options and early guest exit fail without opening or overwriting the CSV.
 - IRQ and NMI entry are separately attributed. Idle HLT and accepted hardware interrupts do not count as instruction executions at the pending PC. A masked IRQ can wake HLT without taking an interrupt; the resumed instruction is a valid boundary.
-- `all_*` CSV totals cover execution from ROM start through the final pre-stop boundary; `timed_*` totals cover only the selected interval. Stop instructions may appear in all totals if they executed before start, but never in the timed interval. Physical instruction addresses below 64 KiB are shown individually. Higher addresses and the I/O overlay retain their counts in OTHER. Physical start and stop selection can still target locations above 64 KiB; the current CSV has no per-PC attribution there.
+- `all_*` CSV totals cover execution from ROM start through the final pre-stop boundary; `timed_*` totals cover only the selected interval. Stop instructions may appear in all totals if they executed before start, but never in the timed interval. Physical instruction addresses anywhere in the 32 MiB SDRAM are shown individually, so code banks are counted separately even though they run at the same logical address. The I/O overlay and addresses beyond SDRAM retain their counts in OTHER.
 - Nominal CPU cycles = microsteps/2. The timed read penalty is separately accumulated in modeled 100 MHz master clocks. Work clocks = microsteps × 8 + penalties; elapsed model clocks = emulator master-clock counter at stop minus start, including time spent halted waiting on device events. These are emulator metrics, not exact board timing.
 
-The existing `report.py` continues to aggregate a matching flat-ROM C ELF. An assembly ROM with no ELF can use the raw address CSV and the assembler listing. The next planned refinement is external symbol/listing selection, then banked code and richer reports.
+`report.py` aggregates a matching C ELF, flat or banked (see below). An assembly ROM with no ELF can use the raw address CSV and the assembler listing. The next planned refinement is external symbol/listing selection, then richer reports.
+
+## Banked code
+
+A banked ROM maps code from physical pages into a window in logical address space. The CSV records where each instruction is in SDRAM, and `report.py` maps each executable ELF section to that physical range using the load address (LMA) from the ELF program headers:
+
+```bash
+python3 profiler/report.py firmware.elf profile.csv --out functions.csv
+```
+
+To select `--start` and `--stop` for a banked function, convert its ELF symbol address: physical = section LMA + (symbol address − section VMA). `readelf -sW` gives the symbol's address and section number; `r88-elf-objdump -h` gives each section's VMA and LMA. For example, a function at $BB03 in a section with VMA $A000 and LMA $AA000 is at physical 0xABB03. Code in the identity-mapped main bank keeps its ELF address.
+
+Code copied to RAM at run time is counted by address, but `report.py` cannot name it from its load address.
 
 ## Validation
 
-**Independent tiny ROM fixtures:** 22 cases, including calls and returns (20 nominal cycles), a repeated start within subroutine calls (15 cycles), ignored stop-before-start (19 cycles), NMI and IRQ preempting the stop PC (24 cycles each under the emulator model), NMI and IRQ preempting the start PC (1 cycle after the handler), masked IRQ wakeup without interrupt entry, physical MMU page 2 and page 8 boundaries, stop instruction side-effect exclusion, and malformed/missing/duplicate/equal boundaries, logical-vs-physical confusion and early guest exit. Missing/invalid region tests assert a preexisting sentinel output is left untouched. Each successful fixture is repeated and compared byte-for-byte; all cycle, read-penalty and elapsed-work reconciliation assertions must pass. The raw fixture bytes and exact expected address counts are in [address_regions.py](../tests/address_regions.py). No hardware counter claims; the prior bare-core IRQ vs emulator discrepancy remains open.
+**Independent tiny ROM fixtures:** 22 cases, including calls and returns (20 nominal cycles), a repeated start within subroutine calls (15 cycles), ignored stop-before-start (19 cycles), NMI and IRQ preempting the stop PC (24 cycles each under the emulator model), NMI and IRQ preempting the start PC (1 cycle after the handler), masked IRQ wakeup without interrupt entry, physical MMU page 2 and page 8 boundaries (page 8 is above 64 KiB), stop instruction side-effect exclusion, and malformed/missing/duplicate/equal boundaries, logical-vs-physical confusion and early guest exit. Missing/invalid region tests assert a preexisting sentinel output is left untouched. Each successful fixture is repeated and compared byte-for-byte; all cycle, read-penalty and elapsed-work reconciliation assertions must pass. The raw fixture bytes and exact expected address counts are in [address_regions.py](../tests/address_regions.py). No hardware counter claims; the prior bare-core IRQ vs emulator discrepancy remains open.
+
+**Banked fixture:** [banked.py](../tests/banked.py) runs two functions that share logical address $A000 from physical pages 8 and 9, and checks the per-address counts and `report.py` symbol attribution, including an inferred zero-sized symbol and a region starting inside a bank.
 
 **Stock Klondike (official MiSTeRocket Beta 5 release ROM, completely unmodified):**
 
